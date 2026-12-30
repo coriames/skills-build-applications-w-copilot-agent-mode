@@ -30,20 +30,48 @@ OctoFit Tracker is a three-tier application for a school fitness program. The st
 
 Record your plan here before editing code.
 
-- Presentation tier decision:
+- Presentation tier decision: 
+--Create one React page/component per route: Activities, Teams, Leaderboard, Workouts.
+Use src/api/client.ts for every fetch and URL construction.
+Centralize loading, empty, success, and error-state patterns.
+
 - Logic tier decision:
+--thin Express routes plus explicit service functions.
 - Data tier decision:
+--Mongoose schemas, shared database configuration, and a separate idempotent seed modul
 - Activity tracking approach:
+--xplicit reference validation, followed by service-level activity creation with computed points and occurredAt.
 - Team management approach:
+--persist team membership in Team.members, validate team input, and reconcile memberships as needed.
 - Leaderboard approach:
+--aggregate activity points by team, sort descending, and assign 1-based ranks.
 - Workout suggestions approach:
+--match workouts to the user’s fitness goal, using recent activity as a fallback, with a reason explaining each recommendation.
 
 ## Test plan
 
 Record the commands you run and what each failure means.
 
 - Data-tier command: `npm run test:data --prefix octofit-tracker/backend`
+--BEFORE npm run test:data --prefix octofit-tracker/backend failed: 1 test passed, 4 failed. The failures show missing required-field validation in the User, Team, Activity, and Workout models. The seed/idempotency test passed.
+--After: Data-tier tests passed: 5/5.
+
 - API command: `npm run test:api --prefix octofit-tracker/backend`
+--BEFORE: npm run test:api --prefix octofit-tracker/backend failed: all 4 API tests failed.
+Activity and team invalid-input requests returned 501 instead of 400.
+The leaderboard was empty instead of returning ranked teams.
+Workout suggestions lacked the expected explanatory reason.
+--AFTER: API contract tests passed: 5/5.
+
 - Frontend command: `npm test --prefix octofit-tracker/frontend`
+--npm test --prefix octofit-tracker/frontend failed: all 15 tests failed.
+
+The suite reports missing API data rendering and workout requests, plus missing loading, empty, and accessible error states across the four routes.
+--Frontend tests: 5 passed, 11 failed. The Workouts tests passed. Remaining failures are in Activities, Teams, and Leaderboard: their data rendering and loading, empty, and error states are still missing.
+--AFTER: Frontend tests passed: 20/20.
+
 - Backend build command: `npm run build --prefix octofit-tracker/backend`
+--Backend build passed: tsc --noEmit completed successfully.
+
 - Frontend build command: `npm run build --prefix octofit-tracker/frontend`
+--Frontend build passed: TypeScript checking and Vite production bundling completed successfully.
