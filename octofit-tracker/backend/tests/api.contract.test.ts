@@ -40,6 +40,18 @@ describe('OctoFit API contract', () => {
       expect(response.status).toBeGreaterThanOrEqual(400);
       expect(response.status).toBeLessThan(500);
     }
+    const invalidUser = await request(app).post('/api/activities').send({ userId: '123', teamId: team._id.toString(), type: 'run', minutes: 30 });
+    expect(invalidUser.status).toBe(400);
+    expect(invalidUser.body.error).toMatch(/valid user id/i);
+    const invalidTeam = await request(app).post('/api/activities').send({ userId: user._id.toString(), teamId: '123', type: 'run', minutes: 30 });
+    expect(invalidTeam.status).toBe(400);
+    expect(invalidTeam.body.error).toMatch(/valid team id/i);
+    const invalidType = await request(app).post('/api/activities').send({ userId: user._id.toString(), teamId: team._id.toString(), type: '', minutes: 30 });
+    expect(invalidType.status).toBe(400);
+    expect(invalidType.body.error).toMatch(/activity type/i);
+    const invalidMinutes = await request(app).post('/api/activities').send({ userId: user._id.toString(), teamId: team._id.toString(), type: 'run', minutes: 0 });
+    expect(invalidMinutes.status).toBe(400);
+    expect(invalidMinutes.body.error).toMatch(/positive minutes/i);
     expect(await Activity.countDocuments()).toBe(0);
     const created = await request(app).post('/api/activities').send({ userId: user._id.toString(), teamId: team._id.toString(), type: 'run', minutes: 30 });
     expect(created.status).toBe(201);

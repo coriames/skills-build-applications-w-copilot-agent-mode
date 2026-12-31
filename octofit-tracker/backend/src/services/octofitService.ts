@@ -15,18 +15,17 @@ export async function createActivity(input: unknown) {
   }
 
   const { userId, teamId, type, minutes } = input;
-  if (
-    typeof userId !== 'string' ||
-    !Types.ObjectId.isValid(userId) ||
-    typeof teamId !== 'string' ||
-    !Types.ObjectId.isValid(teamId) ||
-    typeof type !== 'string' ||
-    type.trim().length === 0 ||
-    typeof minutes !== 'number' ||
-    !Number.isFinite(minutes) ||
-    minutes <= 0
-  ) {
-    throw Object.assign(new Error('Activity input is invalid'), { status: 400 });
+  if (typeof userId !== 'string' || !Types.ObjectId.isValid(userId)) {
+    throw Object.assign(new Error('A valid user ID is required'), { status: 400 });
+  }
+  if (typeof teamId !== 'string' || !Types.ObjectId.isValid(teamId)) {
+    throw Object.assign(new Error('A valid team ID is required'), { status: 400 });
+  }
+  if (typeof type !== 'string' || type.trim().length === 0) {
+    throw Object.assign(new Error('Activity type is required'), { status: 400 });
+  }
+  if (typeof minutes !== 'number' || !Number.isFinite(minutes) || minutes <= 0) {
+    throw Object.assign(new Error('Positive minutes are required'), { status: 400 });
   }
 
   const [userExists, teamExists] = await Promise.all([
