@@ -67,3 +67,6 @@ The suite reports missing API data rendering and workout requests, plus missing 
 
 - Frontend build command: `npm run build --prefix octofit-tracker/frontend`
 --Frontend build passed: TypeScript checking and Vite production bundling completed successfully.
+
+- Final protected-contract check: `node .github/scripts/grade-step.mjs step5-final`
+--Final grade passed after restoring the protected API and frontend contract test files.
