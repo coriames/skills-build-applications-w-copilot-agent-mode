@@ -28,12 +28,16 @@ export async function createActivity(input: unknown) {
     throw Object.assign(new Error('Positive minutes are required'), { status: 400 });
   }
 
-  const [userExists, teamExists] = await Promise.all([
+  const [userExists, team] = await Promise.all([
     User.exists({ _id: userId }),
-    Team.exists({ _id: teamId }),
+    Team.findOne({ _id: teamId }).lean(),
   ]);
-  if (!userExists || !teamExists) {
+  if (!userExists || !team) {
     throw Object.assign(new Error('Activity user or team was not found'), { status: 404 });
+  }
+  const isMember = team.members.some((memberId) => memberId.toString() === userId);
+  if (!isMember) {
+    throw Object.assign(new Error('User is not a member of the selected team'), { status: 400 });
   }
 
   return Activity.create({
