@@ -32,6 +32,14 @@ describe('OctoFit API contract', () => {
     const { user, team } = await createUserAndTeam('Mona', 'mona@example.com', 'Mona');
     const invalid = await request(app).post('/api/activities').send({});
     expect(invalid.status).toBe(400);
+    expect(invalid.body.error).toMatch(/userId:.*teamId:.*type:.*minutes:/i);
+
+    const mixedInvalid = await request(app).post('/api/activities').send({ userId: '123', teamId: '123', type: '', minutes: 0 });
+    expect(mixedInvalid.status).toBe(400);
+    expect(mixedInvalid.body.error).toMatch(/userId:/i);
+    expect(mixedInvalid.body.error).toMatch(/teamId:/i);
+    expect(mixedInvalid.body.error).toMatch(/type:/i);
+    expect(mixedInvalid.body.error).toMatch(/minutes:/i);
     const missingReferences = await request(app).post('/api/activities').send({ userId: new mongoose.Types.ObjectId().toString(), teamId: new mongoose.Types.ObjectId().toString(), type: 'run', minutes: 30 });
     expect(missingReferences.status).toBeGreaterThanOrEqual(400);
     expect(missingReferences.status).toBeLessThan(500);

@@ -15,19 +15,24 @@ export async function createActivity(input: unknown) {
   }
 
   const { userId, teamId, type, minutes } = input;
+  const validationErrors: string[] = [];
   if (typeof userId !== 'string' || !Types.ObjectId.isValid(userId)) {
-    throw Object.assign(new Error('A valid user ID is required'), { status: 400 });
+    validationErrors.push('userId: A valid user ID is required');
   }
   if (typeof teamId !== 'string' || !Types.ObjectId.isValid(teamId)) {
-    throw Object.assign(new Error('A valid team ID is required'), { status: 400 });
+    validationErrors.push('teamId: A valid team ID is required');
   }
   if (typeof type !== 'string' || type.trim().length === 0) {
-    throw Object.assign(new Error('Activity type is required'), { status: 400 });
+    validationErrors.push('type: Activity type is required');
   }
   if (typeof minutes !== 'number' || !Number.isFinite(minutes) || minutes <= 0) {
-    throw Object.assign(new Error('Positive minutes are required'), { status: 400 });
+    validationErrors.push('minutes: Positive minutes are required');
+  }
+  if (validationErrors.length > 0) {
+    throw Object.assign(new Error(`Invalid activity fields: ${validationErrors.join('; ')}`), { status: 400 });
   }
 
+  const activityType = typeof type === 'string' ? type.trim() : '';
   const [userExists, team] = await Promise.all([
     User.exists({ _id: userId }),
     Team.findOne({ _id: teamId }).lean(),
@@ -43,7 +48,7 @@ export async function createActivity(input: unknown) {
   return Activity.create({
     user: userId,
     team: teamId,
-    type: type.trim(),
+    type: activityType,
     minutes,
     points: minutes,
     occurredAt: new Date(),
