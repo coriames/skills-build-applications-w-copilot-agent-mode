@@ -15,32 +15,40 @@ export async function createActivity(input: unknown) {
   }
 
   const { userId, teamId, type, minutes } = input;
-  if (
-    typeof userId !== 'string' ||
-    !Types.ObjectId.isValid(userId) ||
-    typeof teamId !== 'string' ||
-    !Types.ObjectId.isValid(teamId) ||
-    typeof type !== 'string' ||
-    type.trim().length === 0 ||
-    typeof minutes !== 'number' ||
-    !Number.isFinite(minutes) ||
-    minutes <= 0
-  ) {
-    throw Object.assign(new Error('Activity input is invalid'), { status: 400 });
+  const validationErrors: string[] = [];
+  if (typeof userId !== 'string' || !Types.ObjectId.isValid(userId)) {
+    validationErrors.push('userId: A valid user ID is required');
+  }
+  if (typeof teamId !== 'string' || !Types.ObjectId.isValid(teamId)) {
+    validationErrors.push('teamId: A valid team ID is required');
+  }
+  if (typeof type !== 'string' || type.trim().length === 0) {
+    validationErrors.push('type: Activity type is required');
+  }
+  if (typeof minutes !== 'number' || !Number.isFinite(minutes) || minutes <= 0) {
+    validationErrors.push('minutes: Positive minutes are required');
+  }
+  if (validationErrors.length > 0) {
+    throw Object.assign(new Error(`Invalid activity fields: ${validationErrors.join('; ')}`), { status: 400 });
   }
 
-  const [userExists, teamExists] = await Promise.all([
+  const activityType = typeof type === 'string' ? type.trim() : '';
+  const [userExists, team] = await Promise.all([
     User.exists({ _id: userId }),
-    Team.exists({ _id: teamId }),
+    Team.findOne({ _id: teamId }).lean(),
   ]);
-  if (!userExists || !teamExists) {
+  if (!userExists || !team) {
     throw Object.assign(new Error('Activity user or team was not found'), { status: 404 });
+  }
+  const isMember = team.members.some((memberId) => memberId.toString() === userId);
+  if (!isMember) {
+    throw Object.assign(new Error('User is not a member of the selected team'), { status: 400 });
   }
 
   return Activity.create({
     user: userId,
     team: teamId,
-    type: type.trim(),
+    type: activityType,
     minutes,
     points: minutes,
     occurredAt: new Date(),

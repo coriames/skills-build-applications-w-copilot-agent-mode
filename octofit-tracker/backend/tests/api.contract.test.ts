@@ -32,6 +32,14 @@ describe('OctoFit API contract', () => {
     const { user, team } = await createUserAndTeam('Mona', 'mona@example.com', 'Mona');
     const invalid = await request(app).post('/api/activities').send({});
     expect(invalid.status).toBe(400);
+    expect(invalid.body.error).toMatch(/userId:.*teamId:.*type:.*minutes:/i);
+
+    const mixedInvalid = await request(app).post('/api/activities').send({ userId: '123', teamId: '123', type: '', minutes: 0 });
+    expect(mixedInvalid.status).toBe(400);
+    expect(mixedInvalid.body.error).toMatch(/userId:/i);
+    expect(mixedInvalid.body.error).toMatch(/teamId:/i);
+    expect(mixedInvalid.body.error).toMatch(/type:/i);
+    expect(mixedInvalid.body.error).toMatch(/minutes:/i);
     const missingReferences = await request(app).post('/api/activities').send({ userId: new mongoose.Types.ObjectId().toString(), teamId: new mongoose.Types.ObjectId().toString(), type: 'run', minutes: 30 });
     expect(missingReferences.status).toBeGreaterThanOrEqual(400);
     expect(missingReferences.status).toBeLessThan(500);
@@ -40,6 +48,26 @@ describe('OctoFit API contract', () => {
       expect(response.status).toBeGreaterThanOrEqual(400);
       expect(response.status).toBeLessThan(500);
     }
+    const invalidUser = await request(app).post('/api/activities').send({ userId: '123', teamId: team._id.toString(), type: 'run', minutes: 30 });
+    expect(invalidUser.status).toBe(400);
+    expect(invalidUser.body.error).toMatch(/valid user id/i);
+    const invalidTeam = await request(app).post('/api/activities').send({ userId: user._id.toString(), teamId: '123', type: 'run', minutes: 30 });
+    expect(invalidTeam.status).toBe(400);
+    expect(invalidTeam.body.error).toMatch(/valid team id/i);
+    const invalidType = await request(app).post('/api/activities').send({ userId: user._id.toString(), teamId: team._id.toString(), type: '', minutes: 30 });
+    expect(invalidType.status).toBe(400);
+    expect(invalidType.body.error).toMatch(/activity type/i);
+    const invalidMinutes = await request(app).post('/api/activities').send({ userId: user._id.toString(), teamId: team._id.toString(), type: 'run', minutes: 0 });
+    expect(invalidMinutes.status).toBe(400);
+    expect(invalidMinutes.body.error).toMatch(/positive minutes/i);
+
+    const otherTeam = await Team.create({ name: 'Other team', mascot: 'Other mascot', members: [] });
+    const unrelatedUser = await User.create({ name: 'Hubot', email: 'hubot@example.com', team: otherTeam._id, fitnessGoal: 'strength' });
+    await Team.updateOne({ _id: otherTeam._id }, { $addToSet: { members: unrelatedUser._id } });
+    const mismatchedTeam = await request(app).post('/api/activities').send({ userId: unrelatedUser._id.toString(), teamId: team._id.toString(), type: 'run', minutes: 30 });
+    expect(mismatchedTeam.status).toBe(400);
+    expect(mismatchedTeam.body.error).toMatch(/not a member/i);
+
     expect(await Activity.countDocuments()).toBe(0);
     const created = await request(app).post('/api/activities').send({ userId: user._id.toString(), teamId: team._id.toString(), type: 'run', minutes: 30 });
     expect(created.status).toBe(201);
